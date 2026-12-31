@@ -25,6 +25,9 @@ public static class UserErrors
     public static readonly Error InvalidRole =
         Error.Validation("User.InvalidRole", "The specified user role is invalid.");
 
+    public static readonly Error InvalidRegistrationRole =
+        Error.Validation("User.InvalidRegistrationRole", "Only Student and Instructor accounts can be registered.");
+
     public static readonly Error InvalidCredentials =
         Error.Unauthorized("User.InvalidCredentials", "Invalid user number or password.");
 

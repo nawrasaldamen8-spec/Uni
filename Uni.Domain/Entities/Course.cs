@@ -8,7 +8,7 @@ public sealed class Course : BaseEntity
     private Course() { }
     public string Name { get; private set; } = string.Empty;
     public Guid DepartmentId { get; private set; }
-    
+
     public static Result<Course> Create(string name, Guid departmentId)
     {
         if (string.IsNullOrWhiteSpace(name))

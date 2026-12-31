@@ -32,7 +32,7 @@ public sealed class User : BaseEntity
 
         if (!Enum.IsDefined(role))
             return UserErrors.InvalidRole;
-            
+
         if (departmentId == Guid.Empty)
             return UserErrors.InvalidDepartment;
 

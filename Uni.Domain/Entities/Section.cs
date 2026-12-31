@@ -33,7 +33,7 @@ public sealed class Section : BaseEntity
 
         if (!Enum.IsDefined(days))
             return SectionErrors.InvalidDays;
-        
+
         if (courseId == Guid.Empty)
             return SectionErrors.InvalidCourse;
 
