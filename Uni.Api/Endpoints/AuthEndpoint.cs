@@ -74,7 +74,7 @@ public sealed class AuthEndpoint : IEndpoint
         ClaimsPrincipal user,
         CancellationToken ct = default)
     {
-        if (!TryGetUserId(user, out var userId))
+        if (!user.TryGetUserId(out var userId))
             return Results.Unauthorized();
 
         var result = await sender.Send(new UpdatePasswordCommand(userId, request.NewPassword), ct);
@@ -105,9 +105,6 @@ public sealed class AuthEndpoint : IEndpoint
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         return new ClaimsPrincipal(identity);
     }
-
-    private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId) =>
-        Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 
     private sealed record UpdatePasswordRequest(
         [property: Required]
