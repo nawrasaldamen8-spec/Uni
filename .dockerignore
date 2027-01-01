@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.vs
+**/bin
+**/obj
+ClientApp/node_modules
+ClientApp/dist
+Uni.WebForms
+*.md
+*.user
+*.suo
