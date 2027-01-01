@@ -1,0 +1,8 @@
+.about-wrap { display: flex; flex-direction: column; gap: 1.15rem; }
+.about-standalone { min-height: 100vh; padding: 2rem 1.5rem; display: grid; place-items: center; }
+.about-container { width: min(880px, 100%); display: flex; flex-direction: column; gap: 1.15rem; }
+.team-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+.team-card { display: flex; align-items: center; gap: 1rem; }
+.team-name { font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
+.tech-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+@media (max-width: 720px) { .team-grid { grid-template-columns: 1fr; } }

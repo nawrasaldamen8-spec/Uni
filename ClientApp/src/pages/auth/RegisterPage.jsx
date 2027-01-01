@@ -3,7 +3,7 @@ import { apiFetch } from '../../lib/api.js'
 import { ROLE } from '../../lib/constants.js'
 import './auth.css'
 
-export function RegisterPage({ onGoLogin }) {
+export function RegisterPage({ onGoLogin, onGoAbout }) {
   const nameId = useId()
   const deptId = useId()
   const pwdId = useId()
@@ -152,6 +152,10 @@ export function RegisterPage({ onGoLogin }) {
             Already have an account?{' '}
             <button type="button" className="link-btn" onClick={onGoLogin}>
               Sign In
+            </button>
+            {' • '}
+            <button type="button" className="link-btn" onClick={onGoAbout}>
+              About
             </button>
           </div>
         </div>

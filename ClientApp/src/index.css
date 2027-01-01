@@ -103,7 +103,7 @@ input:user-invalid, select:user-invalid { border-color: var(--danger-text); back
 }
 .nav-btn:hover:not(.active) { background: var(--surface-tint); }
 .nav-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-.sidebar-footer { margin-top: auto; }
+.sidebar-footer { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; }
 .main-content { padding: 1.5rem 1.75rem 2rem; display: flex; flex-direction: column; gap: 1.15rem; min-width: 0; }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .page-title { font-size: 1.4rem; font-weight: 700; }

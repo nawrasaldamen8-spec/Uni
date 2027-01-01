@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { apiFetch } from '../../lib/api.js'
 import './auth.css'
 
-export function LoginPage({ onLoggedIn, onGoRegister }) {
+export function LoginPage({ onLoggedIn, onGoRegister, onGoAbout }) {
   const userNumId = useId()
   const pwdId = useId()
   const [userNumber, setUserNumber] = useState('')
@@ -83,6 +83,10 @@ export function LoginPage({ onLoggedIn, onGoRegister }) {
             Don&apos;t have an account?{' '}
             <button type="button" className="link-btn" onClick={onGoRegister}>
               Register
+            </button>
+            {' • '}
+            <button type="button" className="link-btn" onClick={onGoAbout}>
+              About
             </button>
           </div>
         </div>

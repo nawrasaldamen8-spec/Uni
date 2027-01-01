@@ -35,6 +35,14 @@ export function Layout({ user, navItems, activeKey, onNavigate, onLogout, childr
           <button type="button" className="btn btn-outline btn-block" onClick={onLogout}>
             Logout
           </button>
+          <button
+            type="button"
+            className={`nav-btn ${activeKey === 'about' ? 'active' : ''}`}
+            aria-current={activeKey === 'about' ? 'page' : undefined}
+            onClick={() => onNavigate('about')}
+          >
+            About
+          </button>
         </div>
       </aside>
 

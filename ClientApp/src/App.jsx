@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Layout } from './components/Layout.jsx'
 import { apiFetch } from './lib/api.js'
 import { roleLabel } from './lib/constants.js'
+import { AboutPage } from './pages/AboutPage.jsx'
 import { AdminCoursesPage } from './pages/admin/AdminCoursesPage.jsx'
 import { AdminProfilePage } from './pages/admin/AdminProfilePage.jsx'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage.jsx'
@@ -30,21 +31,24 @@ const NAV_BY_ROLE = {
 }
 
 const ROUTE_MAP = {
-  auth: { login: '/Login.aspx', register: '/Register.aspx' },
+  auth: { login: '/Login.aspx', register: '/Register.aspx', about: '/About.aspx' },
   Student: {
     profile: '/Student/Profile.aspx',
     enroll: '/Student/Enroll.aspx',
     calc: '/Student/Calc.aspx',
     schedule: '/Student/Schedule.aspx',
+    about: '/About.aspx',
   },
   Instructor: {
     profile: '/Instructor/Profile.aspx',
     students: '/Instructor/Students.aspx',
+    about: '/About.aspx',
   },
   Admin: {
     profile: '/Admin/Profile.aspx',
     courses: '/Admin/Courses.aspx',
     users: '/Admin/Users.aspx',
+    about: '/About.aspx',
   },
 }
 
@@ -135,10 +139,17 @@ export default function App() {
   if (checking) return <div className="loading-screen">Loading...</div>
 
   if (!user) {
+    if (authView === 'about') {
+      return <AboutPage onBack={() => setAuthView('login')} />
+    }
     return authView === 'register' ? (
-      <RegisterPage onGoLogin={() => setAuthView('login')} />
+      <RegisterPage onGoLogin={() => setAuthView('login')} onGoAbout={() => setAuthView('about')} />
     ) : (
-      <LoginPage onLoggedIn={handleLoggedIn} onGoRegister={() => setAuthView('register')} />
+      <LoginPage
+        onLoggedIn={handleLoggedIn}
+        onGoRegister={() => setAuthView('register')}
+        onGoAbout={() => setAuthView('about')}
+      />
     )
   }
 
@@ -156,6 +167,7 @@ export default function App() {
   }
 
   function renderPage() {
+    if (activeKey === 'about') return <AboutPage />
     if (role === 'Student') {
       if (activeKey === 'enroll') return <StudentEnrollPage />
       if (activeKey === 'calc') return <StudentCalcPage />
