@@ -1,112 +1,159 @@
-# Uni — Domain & Application Guide
+# Uni — Backend Documentation
 
-A brief guide to the `Uni.Domain` layer and the `Uni.Application` structure before implementing handlers and EF Core configurations.
-
-## What's Done So Far
-- **`Uni.Domain` (Complete):** Entities (`BaseEntity`, `Department`, `Course`, `User`, `Section`, `Enrollment`), Enums, `Result` Pattern (no HTTP codes), Errors, and `UserNumberGenerator`.
-- **`Uni.Application` (Structure Ready — No Logic Yet):**
-  - `IApplicationDbContext` empty interface.
-  - 11 empty `Command` classes and 10 empty `Query` classes.
-  - Response DTOs and single-entity mapping extensions under `Features/<Feature>/DTOs/`.
-  - Project reference to `Uni.Domain` only (no NuGet packages added yet).
-- **Not Started (Next Steps):** `EF Core` configurations & `ApplicationDbContext` in `Uni.Infrastructure`, MediatR handlers in `Uni.Application`, and Minimal APIs + Cookie Auth in `Uni.Api`.
+A concise reference for the completed `Uni` backend (`net10.0`, Clean Architecture, lightweight DDD, MediatR, EF Core + PostgreSQL, Minimal APIs, Cookie Auth).
 
 ---
 
-## 1. `Uni.Domain` Layer
+## Status
+
+| Layer | Status | Summary |
+|---|---|---|
+| `Uni.Domain` | Complete | Entities, Enums, `Result` Pattern (no HTTP codes), Errors, `UserNumberGenerator` |
+| `Uni.Application` | Complete | `IApplicationDbContext`, 11 Commands, 10 Queries, DTOs, mapping extensions, DI setup |
+| `Uni.Infrastructure` | Complete | `ApplicationDbContext`, 5 EF Core configurations, 2 migrations (incl. seed data), DI setup |
+| `Uni.Api` | Complete | 6 Minimal API endpoint groups, Cookie Auth, CORS, Swagger/OpenAPI, `Result` → ProblemDetails |
+| Frontend UI | Next | Ready to connect against `/api` |
+
+---
+
+## 1. Local Setup & Running
+
+### Prerequisites
+- .NET 10 SDK
+- PostgreSQL (default port `5432`)
+- `dotnet-ef` tool
+
+### Database Connection String
+The app reads `ConnectionStrings:DefaultConnection` (via `IConfiguration`). Set it as a **User Environment Variable** so credentials stay out of Git:
+
+```powershell
+$conn = "Host=localhost;Port=5432;Database=UniDb;Username=postgres;Password=<YOUR_PASSWORD>"
+[Environment]::SetEnvironmentVariable("ConnectionStrings__DefaultConnection", $conn, "User")
+$env:ConnectionStrings__DefaultConnection = $conn
+```
+
+*(Restart any already-open terminal or IDE so it picks up the User environment variable.)*
+
+### Apply Migrations
+```powershell
+dotnet ef database update --project Uni.Infrastructure --startup-project Uni.Api
+```
+
+### Run the API
+```powershell
+dotnet run --project Uni.Api --launch-profile http
+```
+- **HTTP:** `http://localhost:5087`
+- **HTTPS (`--launch-profile https`):** `https://localhost:7004` (and `http://localhost:5087`)
+- **Swagger UI (Development):** `/swagger`
+
+### Seeded Data
+- **Departments (4):** `Computer Science`, `Software Engineering`, `Information Technology`, `Cyber Security`
+- **Admin Account:**
+  - `UserNumber`: `ADM2600101`
+  - `Password`: `Admin123`
+
+---
+
+## 2. Domain Model & Rules
 
 ### Entities
-- **`BaseEntity`** (`Id: Guid = Guid.NewGuid()`, `CreatedAt: DateTime = DateTime.UtcNow`): inherited by `User`, `Department`, `Course`, and `Section`.
-- **`Department`**: `Id`, `CreatedAt`, `Name`.
-- **`Course`**: `Id`, `CreatedAt`, `Name`, `DepartmentId`.
-- **`User`**: `Id`, `CreatedAt`, `UserNumber`, `Name`, `Role`, `Password`, `DepartmentId`.
-- **`Section`**: `Id`, `CreatedAt`, `SectionNum`, `Capacity` (fixed at `10` via `Section.MaxCapacity`), `StartTime`, `EndTime`, `Days`, `CourseId`, `InstructorId`.
+- **`BaseEntity`** (`Id: Guid = Guid.NewGuid()`, `CreatedAt: DateTime = DateTime.UtcNow`): inherited by `Department`, `Course`, `User`, and `Section`.
+- **`Department`**: `Id`, `CreatedAt`, `Name` (unique, max 100).
+- **`Course`**: `Id`, `CreatedAt`, `Name` (unique, max 150), `DepartmentId`.
+- **`User`**: `Id`, `CreatedAt`, `UserNumber` (unique, max 20), `Name` (max 100), `Role`, `Password` (plain text for demo scope, max 200), `DepartmentId`.
+- **`Section`**: `Id`, `CreatedAt`, `SectionNum` (unique per `CourseId`), `Capacity` (fixed at `10` via `Section.MaxCapacity`), `StartTime`, `EndTime`, `Days`, `CourseId`, `InstructorId`.
   - Helpers: `HasTimeConflictWith(Section other)` and `IsFull(int currentEnrolledCount)`.
-- **`Enrollment`** (standalone, does not inherit `BaseEntity`, composite key): `StudentId`, `SectionId`, `State`, `Grade?`, `EnrolledAt`.
+- **`Enrollment`** (composite PK `(SectionId, StudentId)`, no `BaseEntity`): `StudentId`, `SectionId`, `State`, `Grade?` (`decimal(5,2)`), `EnrolledAt`.
   - Helpers: `ChangeState(EnrollmentState newState)` (blocks `Completed -> Dropped` and `Dropped -> Completed`) and `AssignGrade(decimal grade)` (`0..100`, blocked when `Dropped`).
 
 ### Enums
-- `UserRole`: `Admin = 0`, `Student = 1`, `Instructor = 2`.
-- `SectionDays`: `SunMon = 0`, `TueWed = 1`.
-- `EnrollmentState`: `Enrolled = 0`, `Completed = 1`, `Dropped = 2`.
+- `UserRole`: `Admin = 0`, `Student = 1`, `Instructor = 2`
+- `SectionDays`: `SunMon = 0`, `TueWed = 1`
+- `EnrollmentState`: `Enrolled = 0`, `Completed = 1`, `Dropped = 2`
 
-### Result Pattern (`Uni.Domain/Common`)
-- `Error`, `ErrorType` (`Failure`, `Validation`, `NotFound`, `Conflict`, `Unauthorized`) — **no HTTP status codes inside the Domain**.
-- `Result` and `Result<TValue>` with implicit conversions from `Error`.
-- Domain errors are grouped under `Uni.Domain/Errors/` (`UserErrors`, `DepartmentErrors`, `CourseErrors`, `SectionErrors`, `EnrollmentErrors`).
-
-### `UserNumber` Generation (`Uni.Domain/Services/UserNumberGenerator.cs`)
-- Format: `{prefix}{yy}{sequence:D3}{random10..99}`
+### Number Generation
+- **`UserNumber`** (`Uni.Domain/Services/UserNumberGenerator.cs`): `{prefix}{yy}{sequence:D3}{random10..99}`
   - `Student`: `STU2600147`
   - `Instructor`: `INS2600183`
   - `Admin`: `ADM2600129`
-- The Domain does not access the database; the handler retrieves `sequence` and passes it to `UserNumberGenerator.Generate(role, sequence)`.
+  - Registration only allows `Student` and `Instructor`.
+- **`SectionNum`**: auto-incremented per course in `CreateSectionCommandHandler` (`1` if none exist, otherwise `max + 1`).
+
+### Error Handling & Result Pattern
+- Domain uses `Result`, `Result<TValue>`, `Error`, and `ErrorType` (`Failure`, `Validation`, `NotFound`, `Conflict`, `Unauthorized`) — no HTTP status codes inside `Uni.Domain`.
+- `Uni.Api/Extensions/ResultExtensions.cs` maps `ErrorType` to HTTP ProblemDetails (`400`, `401`, `404`, `409`, `500`) with an extra `code` field containing `error.Code`.
 
 ---
 
-## 2. `Uni.Application` Layer (Stubs Only — No Implementation)
+## 3. API Endpoints Reference (`/api`)
 
-### Interface & DTOs
-- `Common/Interfaces/IApplicationDbContext.cs` — when starting implementation, install `MediatR` and `EF Core`, and expose `DbSet` properties for the 5 entities plus `SaveChangesAsync(CancellationToken)`.
-- `Uni.Application` references `Uni.Domain` (zero NuGet packages added yet).
-- DTOs and single-entity mapping extensions live under `Features/<Feature>/DTOs/` (`Auth`, `Departments`, `Courses`, `Sections`, `Users`). Multi-table query DTOs are intended to be projected directly with LINQ `.Select(...)` inside query handlers.
+Authentication uses **ASP.NET Core Cookie Authentication** (no Identity, JWT, or refresh tokens).  
+Unauthenticated/unauthorized API requests return `401` / `403` instead of redirects.
 
-### Commands (11)
-| Feature | Command | Implementation Notes |
-|---|---|---|
-| Auth | `RegisterUserCommand` | Get next `sequence` by `Role`, generate `UserNumber`, call `User.Create(...)` |
-| Auth | `LoginCommand` | Validate `UserNumber` and password; return `LoginResponseDto` (no access/refresh tokens needed) |
-| Auth | `LogoutCommand` | Handle sign-out (deferred to API/client layer) |
-| Auth | `UpdatePasswordCommand` | Call `user.UpdatePassword(newPassword)` |
-| Departments | `CreateDepartmentCommand` | Check name uniqueness, then call `Department.Create(name)` |
-| Courses | `CreateCourseCommand` | Verify department exists and name is unique, then call `Course.Create(...)` |
-| Sections | `CreateSectionCommand` | Fetch `maxSectionNum` for the course: `null` or `0` -> `1`, otherwise `maxSectionNum + 1`, then call `Section.Create(...)` |
-| Sections | `DeleteSectionCommand` | Ensure no enrolled students exist (`SectionErrors.HasEnrolledStudents`) before deletion |
-| Enrollments | `EnrollInSectionCommand` | Verify `Student` role, capacity via `section.IsFull(activeCount)`, no duplicate enrollment, no time conflict via `HasTimeConflictWith`, then call `Enrollment.Create(...)` |
-| Enrollments | `UpdateEnrollmentStateCommand` | Verify section belongs to the instructor, then call `enrollment.ChangeState(newState)` |
-| Enrollments | `AssignEnrollmentGradeCommand` | Verify section belongs to the instructor, then call `enrollment.AssignGrade(grade)` |
+### Auth (`/api/auth`)
+| Method | Route | Auth | Body / Params | Response |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | `{ password, name, role, departmentId }` | `201 Created` `RegisterUserResponseDto` |
+| `POST` | `/api/auth/login` | Public | `{ userNumber, password }` | `200 OK` `LoginResponseDto` (+ auth cookie) |
+| `POST` | `/api/auth/logout` | Any auth | — | `204 No Content` (clears cookie) |
+| `PUT` | `/api/auth/password` | Any auth | `{ newPassword }` | `204 No Content` |
+| `GET` | `/api/auth/me` | Any auth | — | `200 OK` `{ userId, name, role, userNumber }` |
 
-### Queries (10)
-| Feature | Query | Screen |
-|---|---|---|
-| Departments | `GetDepartmentsQuery` | Departments dropdown (`Register`, `CreateCourse`, `Users` filter) |
-| Courses | `GetCoursesWithSectionsQuery` | Student `Enroll` + Admin `Sections&Courses` |
-| Sections | `GetSectionStudentsQuery` | Instructor — section students |
-| Users | `GetUsersQuery` | Admin `Users` (filter by `Department`, `Role`, `Search`) |
-| Users | `GetInstructorsLookupQuery` | Admin `CreateSection` — instructors dropdown |
-| Users | `GetStudentProfileQuery` | Student `Profile` |
-| Users | `GetStudentGradesSummaryQuery` | Student `Calc` |
-| Users | `GetStudentScheduleQuery` | Student `Sche` |
-| Users | `GetInstructorProfileQuery` | Instructor `Profile` |
-| Users | `GetAdminProfileQuery` | Admin `Profile` |
+*(Password validation: 6–12 characters.)*
+
+### Departments (`/api/departments`)
+| Method | Route | Auth | Body / Params | Response |
+|---|---|---|---|---|
+| `GET` | `/api/departments` | Public | — | `200 OK` `List<DepartmentDto>` |
+| `POST` | `/api/departments` | `Admin` | `{ name }` | `201 Created` `DepartmentDto` |
+
+### Users (`/api/users`)
+| Method | Route | Auth | Query Params | Response |
+|---|---|---|---|---|
+| `GET` | `/api/users` | `Admin` | `departmentId?`, `role?`, `search?` | `200 OK` `List<UserListItemDto>` |
+| `GET` | `/api/users/instructors` | `Admin` | `departmentId?` | `200 OK` `List<InstructorLookupDto>` |
+| `GET` | `/api/users/admin/profile` | `Admin` | — | `200 OK` `UserProfileHeaderDto` |
+| `GET` | `/api/users/instructor/profile` | `Instructor` | — | `200 OK` `InstructorProfileDto` |
+| `GET` | `/api/users/student/profile` | `Student` | — | `200 OK` `StudentProfileDto` |
+| `GET` | `/api/users/student/grades` | `Student` | — | `200 OK` `StudentGradesSummaryDto` |
+| `GET` | `/api/users/student/schedule` | `Student` | — | `200 OK` `List<ScheduleItemDto>` |
+
+### Courses (`/api/courses`)
+| Method | Route | Auth | Body / Query Params | Response |
+|---|---|---|---|---|
+| `GET` | `/api/courses` | `Admin`, `Student` | `search?`, `departmentId?` | `200 OK` `List<CourseWithSectionsDto>` |
+| `POST` | `/api/courses` | `Admin` | `{ name, departmentId }` | `201 Created` `CourseDto` |
+
+### Sections (`/api/sections`)
+| Method | Route | Auth | Body / Route Params | Response |
+|---|---|---|---|---|
+| `POST` | `/api/sections` | `Admin` | `{ startTime, endTime, days, courseId, instructorId }` | `201 Created` `CreateSectionResponseDto` |
+| `DELETE` | `/api/sections/{sectionId}` | `Admin` | `sectionId` | `204 No Content` |
+| `GET` | `/api/sections/{sectionId}/students` | `Instructor` | `sectionId` | `200 OK` `List<SectionStudentDto>` |
+
+*(Creating a section checks instructor role and schedule conflicts; deleting fails if any enrollment record exists for that section.)*
+
+### Enrollments (`/api/enrollments`)
+| Method | Route | Auth | Body / Route Params | Response |
+|---|---|---|---|---|
+| `POST` | `/api/enrollments` | `Student` | `{ sectionId }` | `204 No Content` |
+| `PUT` | `/api/enrollments/{sectionId}/students/{studentId}/state` | `Instructor` | `{ state }` | `204 No Content` |
+| `PUT` | `/api/enrollments/{sectionId}/students/{studentId}/grade` | `Instructor` | `{ grade }` | `204 No Content` |
+
+*(Enrolling checks student role, duplicate enrollment, capacity `<= 10`, and student schedule conflicts. Active seat counts use `State == EnrollmentState.Enrolled`.)*
 
 ---
 
-## 3. Notes for EF Core Configurations
+## 4. CORS & Frontend Integration
 
-1. **`Enrollment` primary key:** Composite PK on `(StudentId, SectionId)` (does not inherit `BaseEntity`).
-2. **Unique indexes:**
-   - `User.UserNumber` (labeled `UNumber` in the schema diagram — agree on the DB column name).
-   - `(Section.CourseId, Section.SectionNum)` to prevent duplicate section numbers within the same course.
-3. **Recommended length:** `User.UserNumber` with `MaxLength(20)` to leave headroom above the current 10-character format.
-4. **Columns not shown on the schema diagram:** `User.Password` (stored as plain text for demo scope — no hashing/JWT/refresh tokens) and `BaseEntity.CreatedAt` on the 4 inherited entities.
-5. **Foreign keys:** Domain entities have no navigation properties; configure relationships by ID only (`DepartmentId`, `CourseId`, `InstructorId`, `StudentId`, `SectionId`).
-6. **`BaseEntity.Id`:** Generated in code via `Guid.NewGuid()`, so configure EF Core value generation accordingly.
-7. **Capacity count (`Capacity = 10`):** When counting enrolled students for a section, exclude dropped enrollments (decide whether to count `State == EnrollmentState.Enrolled` or `State != EnrollmentState.Dropped`).
-
----
-
-## 4. Notes for API Auth (Simple Cookie Authentication)
-
-No ASP.NET Core Identity, no JWT, and no access/refresh tokens are needed for this demo project. Use built-in ASP.NET Core Cookie Authentication:
-
-1. **Setup (`Program.cs`):**
-   - Register `AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie()` and `AddAuthorization()`.
-   - Call `UseAuthentication()` and `UseAuthorization()` before mapping endpoints.
-   - In ASP.NET Core (.NET 10), API endpoints automatically return `401`/`403` instead of `302` redirects (or apply `.DisableCookieRedirect()` on the `/api` route group).
-2. **`Login`:** Validate credentials via `LoginCommand`, then create a `ClaimsPrincipal` (`NameIdentifier`, `Name`, `Role`) and call `httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal)`.
-3. **`Logout`:** Call `httpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme)`.
-4. **Current user on refresh:** Expose a lightweight `GET /api/auth/me` endpoint that reads the current user's claims from `httpContext.User`.
-5. **Protected endpoints:** Apply `.RequireAuthorization()` and read `UserId` / `Role` from `httpContext.User` instead of trusting client-sent IDs.
-6. **Cross-origin frontend (if different port):** Configure CORS to allow credentials, and send requests with credentials enabled (`credentials: "include"` in `fetch` or `withCredentials: true` in `axios`).
-
+- `Cors:AllowedOrigins` is configured in `Uni.Api/appsettings.Development.json` (no trailing slash `/`):
+  - `http://localhost:5173`
+  - `https://localhost:5173`
+  - `http://localhost:3000`
+- CORS policy allows any header, any method, and credentials (`AllowCredentials()`).
+- Middleware order in `Program.cs`: `UseCors()` -> `UseAuthentication()` -> `UseAuthorization()`.
+- **Frontend requests must include credentials** so cookies are sent cross-origin:
+  - `fetch`: `credentials: "include"`
+  - `axios`: `withCredentials: true`
+- When running a local `http://` frontend (e.g., Vite on `http://localhost:5173`), start the API with `--launch-profile http` (`http://localhost:5087`) to avoid HTTPS redirection interfering with CORS preflight requests.
