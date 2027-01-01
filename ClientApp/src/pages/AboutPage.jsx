@@ -17,9 +17,13 @@ const TECHNOLOGIES = [
   'Npgsql',
   'Cookie Authentication',
   'Swagger / OpenAPI',
+  'ASP.NET Web Forms (.aspx)',
+  'Code-Behind (.aspx.cs)',
+  'Master Pages',
+  'Server Controls',
+  'ViewState',
   'HTML / CSS / JavaScript',
   'Docker',
-  'Render',
 ]
 
 export function AboutPage({ onBack }) {
@@ -37,9 +41,9 @@ export function AboutPage({ onBack }) {
       <section className="card card-accent">
         <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>Uni Portal</h2>
         <p>
-          We built this university registration portal as a full-stack project covering
-          student enrollment, weekly schedules, grade calculation, instructor grading,
-          and admin management.
+          We built this university registration portal using ASP.NET Web Forms
+          and a .NET 10 backend covering student enrollment, weekly schedules,
+          grade calculation, instructor grading, and admin management.
         </p>
       </section>
 
@@ -66,6 +70,15 @@ export function AboutPage({ onBack }) {
             <span key={tech} className="badge badge-soft">{tech}</span>
           ))}
         </div>
+      </section>
+
+      <section className="card">
+        <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>ASP.NET Web Forms</h2>
+        <p>
+          The interface follows classic ASP.NET Web Forms (.NET Framework 4.8)
+          structure with a shared Site.Master layout, reusable server controls,
+          ViewState-based interactions, and code-behind files connecting to the API.
+        </p>
       </section>
     </div>
   )
