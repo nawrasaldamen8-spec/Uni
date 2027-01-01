@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Uni.Api.Extensions;
 using Uni.Application;
 using Uni.Infrastructure;
+using Uni.Infrastructure.Persistence.SeedData;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +55,7 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    await DatabaseSeeder.SeedAsync(app.Services);
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
