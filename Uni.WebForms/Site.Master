@@ -1,0 +1,49 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="Uni.WebForms.SiteMaster" %>
+<!DOCTYPE html>
+<html lang="en">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uni Portal</title>
+    <link rel="stylesheet" href="~/Styles/site.css" runat="server" />
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
+</head>
+<body>
+    <form id="MainForm" runat="server">
+        <div class="app-shell">
+            <aside class="sidebar">
+                <div class="brand-label">UNI PORTAL</div>
+
+                <div class="sidebar-user">
+                    <div class="avatar"><asp:Literal ID="litInitial" runat="server" /></div>
+                    <div>
+                        <div class="sidebar-user-name"><asp:Literal ID="litUserName" runat="server" /></div>
+                        <div class="sidebar-user-role"><asp:Literal ID="litUserRole" runat="server" /></div>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <asp:Repeater ID="rptNav" runat="server">
+                        <ItemTemplate>
+                            <a href='<%# ResolveUrl(Eval("Url").ToString()) %>'
+                               class='<%# "nav-link" + ((bool)Eval("IsActive") ? " active" : "") %>'>
+                                <%# Eval("Label") %>
+                            </a>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <asp:Button ID="btnLogout" runat="server" Text="Logout"
+                        CssClass="btn btn-outline btn-block" CausesValidation="false"
+                        OnClick="btnLogout_Click" />
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+            </main>
+        </div>
+    </form>
+</body>
+</html>
